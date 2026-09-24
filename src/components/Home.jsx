@@ -4,7 +4,6 @@ import { auth } from "../firebaseConfig";
 import { signOut } from "firebase/auth";
 import Footer from "./Footer";
 
-// We update menuItems to include the actual URL paths
 const menuItems = [
   { name: "Dashboard", path: "/" },
   { name: "Recipes", path: "/recipes" },

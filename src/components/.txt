@@ -1,0 +1,228 @@
+import React, { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { auth, googleProvider } from "../firebaseConfig";
+import { signInWithEmailAndPassword, signInWithPopup } from "firebase/auth";
+// If you have your Firebase auth logic, import it here:
+// import { auth } from "../firebaseConfig";
+// import { signInWithEmailAndPassword } from "firebase/auth";
+
+const LoginUi = () => {
+  const navigate = useNavigate();
+
+  // 1. Add state to control whether the modal is open or closed
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError("");
+    setIsLoading(true);
+
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      navigate("/home"); // Adjust back to "/" if your route is strictly "/"
+    } catch (err) {
+      setError("Invalid email or password. Please try again.");
+      console.error(err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setError("");
+    setIsLoading(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
+      navigate("/home"); // Adjust back to "/" if your route is strictly "/"
+    } catch (err) {
+      console.error("Google Auth error:", err);
+      setError("Failed to log in with Google.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <main className="min-h-screen font-sans relative">
+      {/* --- HEADER --- */}
+      {/* Note: Ensure padding is standard Tailwind like px-8 or px-16. px-15 requires a custom config. */}
+      <div className="flex justify-between items-center px-8 lg:px-16 py-10 relative z-10">
+        <div
+          className="flex items-center gap-3 shrink-0 cursor-pointer group"
+          onClick={() => navigate("/")}
+        >
+          <img
+            src="/logo.svg"
+            alt="Me Chef Logo"
+            className="h-10 w-10 object-cover rounded-xl shadow-md shadow-[#628141]/20 transition-transform duration-300 group-hover:scale-105"
+          />
+          <span className="text-xl font-black tracking-tight text-[#1B211A]">
+            Chef
+          </span>
+        </div>
+
+        <nav className="font-sans font-bold hidden md:block">
+          <ul className="flex justify-between items-center gap-10">
+            <li className="cursor-pointer hover:text-[#628141] transition">
+              How-to
+            </li>
+            <li className="cursor-pointer hover:text-[#628141] transition">
+              About
+            </li>
+            <li className="cursor-pointer hover:text-[#628141] transition">
+              Contact Us
+            </li>
+          </ul>
+        </nav>
+
+        {/* 2. Change <Link> to a <button> that triggers the modal state */}
+        <button
+          onClick={() => setIsModalOpen(true)}
+          className="cursor-pointer text-white bg-[#628141] px-8 py-3 rounded-full hover:bg-[#496329] font-bold transition shadow-lg shadow-[#628141]/20"
+        >
+          Login
+        </button>
+      </div>
+
+      {/* --- BACKGROUND ARCHES --- */}
+      <div className="fixed inset-x-0 bottom-0 z-0 pointer-events-none h-[30vh] mx-4 sm:mx-10 lg:mx-20 bg-[#628141] rounded-t-[2rem] lg:rounded-t-4xl">
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[90%] lg:w-[85%] h-[40vh] bg-[#ebd5ab] border-x-8 border-t-8 border-black rounded-t-[2rem] lg:rounded-t-4xl shadow-xl overflow-hidden">
+          <img
+            src="/loginPageImg.png"
+            alt="cooking"
+            className="w-full h-full object-cover rounded-t-[1.5rem] lg:rounded-t-[2rem]"
+          />
+        </div>
+      </div>
+
+      {/* --- LOGIN MODAL --- */}
+      {/* 3. Conditionally render this full-screen overlay when isModalOpen is true */}
+      {isModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+          onClick={() => setIsModalOpen(false)} // Clicking the dark background closes the modal
+        >
+             {error && (
+          <div className="mb-6 rounded-xl bg-red-50 p-4 text-sm font-bold text-red-600 border border-red-100 text-center">
+            {error}
+          </div>
+        )}
+          {/* Modal Container */}
+          <div
+            className="w-full max-w-md bg-white/80 backdrop-blur-xl rounded-[30px] p-8 sm:p-10 shadow-2xl border border-white relative"
+            onClick={(e) => e.stopPropagation()} // Prevents clicks inside the form from closing the modal
+          >
+            {/* Close Button ("X") */}
+            <button
+              onClick={() => setIsModalOpen(false)}
+              className="absolute top-4 right-4 p-2 text-black/50 hover:text-black bg-black/5 hover:bg-black/10 rounded-full transition cursor-pointer"
+            >
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M6 18L18 6M6 6l12 12"
+                ></path>
+              </svg>
+            </button>
+
+            {/* Form Content */}
+            <div className="text-center mb-8">
+              <h1
+                className="text-4xl font-serif font-bold text-[#1B211A] mb-2"
+                style={{ fontFamily: '"Crimson Text", serif' }}
+              >
+                Welcome back.
+              </h1>
+              <p className="text-[15px] text-[#1B211A]/70">
+                Enter your details to access your recipe vault.
+              </p>
+            </div>
+
+            <form onSubmit={handleLogin} className="space-y-1">
+              <div>
+                <label className="block text-sm font-bold text-[#1B211A] mb-2">
+                  Email Address
+                </label>
+                <input
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="chef@example.com"
+                  className="w-full rounded-2xl border border-white bg-white/50 px-5 py-3.5 text-[#1B211A] focus:border-[#628141] focus:ring-2 focus:ring-[#628141]/20 outline-none transition placeholder:text-[#1B211A]/40"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-[#1B211A] mb-2">
+                  Password
+                </label>
+                <input
+                  required
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-2xl border border-white bg-white/50 px-5 py-3.5 text-[#1B211A] focus:border-[#628141] focus:ring-2 focus:ring-[#628141]/20 outline-none transition placeholder:text-[#1B211A]/40"
+                />
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  className="w-full cursor-pointer flex justify-center items-center gap-2 rounded-full bg-[#628141] px-6 py-4 text-[15px] font-bold text-white shadow-lg shadow-[#628141]/30 transition-all hover:bg-[#496329] hover:scale-[1.02]"
+                >
+                  Log in securely
+                </button>
+              </div>
+            </form>
+            {/* Divider */}
+            <div className="relative flex items-center justify-center w-full mt-8 border-t border-[#1B211A]/10">
+              <span className="absolute px-4 bg-[#628141] text-white text-xs font-bold uppercase tracking-widest rounded-full">
+                Or
+              </span>
+            </div>
+
+            {/* Google Sign-In Button */}
+            <button
+              onClick={handleGoogleLogin}
+              disabled={isLoading}
+              type="button"
+              className="w-full flex items-center justify-center gap-3 px-4 py-3.5 mt-8 text-sm font-bold text-[#1B211A] bg-white/60 border border-[#628141]/20 rounded-xl hover:bg-[#496329]/40 transition shadow-sm"
+            >
+              <img
+                src="https://www.svgrepo.com/show/475656/google-color.svg"
+                alt="Google"
+                className="w-5 h-5"
+              />
+              Log in with Google
+            </button>
+
+            <p className="mt-8 text-center text-sm font-semibold text-[#1B211A]/70">
+              Don't have an account?{" "}
+              <Link
+                to="/register"
+                className="text-[#628141] hover:text-[#496329] font-bold transition"
+              >
+                Sign up here
+              </Link>
+            </p>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+};
+
+export default LoginUi;

@@ -1,7 +1,11 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { auth, db, googleProvider } from "../firebaseConfig";
-import { createUserWithEmailAndPassword, updateProfile, signInWithPopup } from "firebase/auth";
+import {
+  createUserWithEmailAndPassword,
+  updateProfile,
+  signInWithPopup,
+} from "firebase/auth";
 import { ref, set } from "firebase/database";
 
 const Register = () => {
@@ -18,21 +22,22 @@ const Register = () => {
     setError("");
 
     try {
-      // 1. Create the user in Firebase Auth
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password,
+      );
       const user = userCredential.user;
 
-      // 2. Update their display name
       await updateProfile(user, { displayName: name });
 
-      // 3. Create their starting database profile
       await set(ref(db, `users/${user.uid}`), {
         name: name,
         email: email,
-        createdAt: Date.now()
+        createdAt: Date.now(),
       });
 
-      navigate("/home"); // Adjust if your main route is "/"
+      navigate("/");
     } catch (err) {
       setError(err.message.replace("Firebase: ", ""));
       console.error(err);
@@ -45,18 +50,16 @@ const Register = () => {
     setError("");
     setIsLoading(true);
     try {
-      // 1. Authenticate with Google
       const result = await signInWithPopup(auth, googleProvider);
       const user = result.user;
 
-      // 2. Initialize their database profile using their Google info
       await set(ref(db, `users/${user.uid}`), {
         name: user.displayName || "Chef",
         email: user.email,
-        createdAt: Date.now()
+        createdAt: Date.now(),
       });
 
-      navigate("/home"); // Adjust if your main route is "/"
+      navigate("/");
     } catch (err) {
       console.error("Google Auth error:", err);
       setError("Failed to sign up with Google.");
@@ -66,99 +69,152 @@ const Register = () => {
   };
 
   return (
-<main className="min-h-screen bg-[url('/kitchen-bg.jpg')] bg-cover bg-center bg-fixed flex items-center justify-center p-4 selection:bg-[#8BAE66] selection:text-white font-sans">      <div className="w-full max-w-md bg-white/70 backdrop-blur-xl rounded-[32px] border border-white p-8 sm:p-10 shadow-2xl shadow-[#628141]/10 animate-in fade-in zoom-in-95 duration-300">
+    <main className="min-h-screen w-full flex flex-col md:flex-row font-sans bg-white overflow-hidden">
+      
+      {/* =========================================
+          LEFT SIDE: REGISTRATION FORM (35% Width)
+          ========================================= */}
+      {/* Changed width to 40% on medium screens, 35% on large screens. Added a right-side shadow. */}
+      <div className="w-full md:w-[40%] lg:w-[35%] min-h-screen flex flex-col items-center justify-center p-6 sm:p-12 relative z-20 bg-white shadow-[10px_0_30px_rgba(0,0,0,0.05)]">
         
-        {/* Logo */}
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#628141] text-white shadow-xl shadow-[#628141]/20">
-          <span className="text-3xl font-black tracking-tighter">Me</span>
-        </div>
-        
-        <div className="text-center mt-6 mb-8">
-          <h1 className="text-3xl font-black text-[#1B211A]">Join Me Chef</h1>
-          <p className="mt-2 text-sm font-bold text-[#1B211A]/60">
-            Start documenting your culinary heritage today.
+        <div className="w-full max-w-sm animate-in fade-in zoom-in-95 duration-300">
+          {/* Header Section */}
+          <div className="text-center mb-6">
+            <div className="flex justify-center mb-4">
+              <div className="h-10 w-10 bg-[#8E9C78] rounded-xl flex items-center justify-center shadow-sm">
+                <img src="/logo.svg" alt="ChefMe Logo" className="h-6 w-6 object-cover" />
+              </div>
+            </div>
+            
+            <h1 className="text-3xl font-serif font-bold text-[#1B211A] mb-1" style={{ fontFamily: '"Crimson Text", serif' }}>
+              Join ChefMe.
+            </h1>
+            <p className="text-[14px] text-[#1B211A]/70" style={{ fontFamily: '"DM Sans", sans-serif' }}>
+              Start documenting your culinary heritage today.
+            </p>
+          </div>
+
+          {/* Error Message */}
+          {error && (
+            <div className="mb-5 rounded-xl bg-red-50 p-3 text-[13px] font-medium text-red-600 border border-red-200 text-center">
+              {error}
+            </div>
+          )}
+
+          {/* Registration Form */}
+          <form onSubmit={handleRegister} className="space-y-4" style={{ fontFamily: '"DM Sans", sans-serif' }}>
+            
+            <div>
+              <label className="block text-xs font-bold text-[#1B211A] mb-1.5">
+                First Name
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="E.g. Gordon"
+                className="w-full rounded-[14px] border border-[#1B211A]/10 bg-gray-50 px-4 py-2.5 text-sm text-[#1B211A] focus:border-[#485C11] focus:ring-2 focus:ring-[#485C11]/20 outline-none transition placeholder:text-[#1B211A]/40"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#1B211A] mb-1.5">
+                Email Address
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="chef@example.com"
+                className="w-full rounded-[14px] border border-[#1B211A]/10 bg-gray-50 px-4 py-2.5 text-sm text-[#1B211A] focus:border-[#485C11] focus:ring-2 focus:ring-[#485C11]/20 outline-none transition placeholder:text-[#1B211A]/40"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#1B211A] mb-1.5">
+                Password
+              </label>
+              <input
+                type="password"
+                required
+                minLength="6"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Min 6 characters"
+                className="w-full rounded-[14px] border border-[#1B211A]/10 bg-gray-50 px-4 py-2.5 text-sm text-[#1B211A] focus:border-[#485C11] focus:ring-2 focus:ring-[#485C11]/20 outline-none transition placeholder:text-[#1B211A]/40"
+              />
+            </div>
+
+            {/* Side-by-Side Action Buttons */}
+            <div className="flex flex-row gap-3 pt-4">
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="flex-1 cursor-pointer flex justify-center items-center gap-2 rounded-full bg-[#485C11] px-4 py-3 text-[14px] font-bold text-white shadow-lg shadow-[#485C11]/20 transition-all hover:bg-[#1B211A] hover:scale-[1.02] disabled:opacity-70 disabled:hover:scale-100 disabled:cursor-not-allowed"
+              >
+                {isLoading ? "Creating..." : "Create Account"}
+              </button>
+
+              <button
+                onClick={handleGoogleLogin}
+                disabled={isLoading}
+                type="button"
+                className="flex-1 cursor-pointer flex items-center justify-center gap-2 px-4 py-3 text-[14px] font-bold text-[#1B211A] bg-white border border-black/10 rounded-full hover:bg-gray-50 transition shadow-sm disabled:opacity-70 disabled:hover:scale-100 disabled:cursor-not-allowed"
+              >
+                <img
+                  src="https://www.svgrepo.com/show/475656/google-color.svg"
+                  alt="Google"
+                  className="w-4 h-4"
+                />
+                Google
+              </button>
+            </div>
+          </form>
+
+          {/* Footer Link */}
+          <p className="mt-8 text-center text-[13px] text-[#1B211A]/70" style={{ fontFamily: '"DM Sans", sans-serif' }}>
+            Already have an account?{" "}
+            <Link
+              to="/"
+              className="text-[#485C11] hover:text-[#1B211A] font-bold transition-colors"
+            >
+              Sign in here
+            </Link>
           </p>
         </div>
+      </div>
 
-        {error && (
-          <div className="mb-6 rounded-xl bg-red-50 p-4 text-sm font-bold text-red-600 border border-red-100 text-center">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleRegister} className="space-y-5">
-          <div>
-            <label className="block text-sm font-bold text-[#1B211A]/90 mb-2">First Name</label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="E.g. Gordon"
-              className="w-full rounded-xl border border-[#628141]/20 bg-[#EBD5AB]/20 px-4 py-3.5 text-[#1B211A] focus:border-[#628141] focus:ring-2 focus:ring-[#628141]/20 outline-none transition placeholder:text-[#1B211A]/40"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-bold text-[#1B211A]/90 mb-2">Email Address</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="chef@example.com"
-              className="w-full rounded-xl border border-[#628141]/20 bg-[#EBD5AB]/20 px-4 py-3.5 text-[#1B211A] focus:border-[#628141] focus:ring-2 focus:ring-[#628141]/20 outline-none transition placeholder:text-[#1B211A]/40"
-            />
-          </div>
-          
-          <div>
-            <label className="block text-sm font-bold text-[#1B211A]/90 mb-2">Password</label>
-            <input
-              type="password"
-              required
-              minLength="6"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Min 6 characters"
-              className="w-full rounded-xl border border-[#628141]/20 bg-[#EBD5AB]/20 px-4 py-3.5 text-[#1B211A] focus:border-[#628141] focus:ring-2 focus:ring-[#628141]/20 outline-none transition placeholder:text-[#1B211A]/40"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className={`mt-4 w-full rounded-xl px-4 py-4 text-sm font-bold text-white shadow-lg transition ${
-              isLoading 
-                ? "bg-[#1B211A]/50 cursor-not-allowed" 
-                : "bg-[#628141] hover:bg-[#1B211A] hover:scale-[1.02] shadow-[#628141]/30"
-            }`}
-          >
-            {isLoading ? "Creating Account..." : "Create Account"}
-          </button>
-        </form>
-
-        {/* Divider */}
-        <div className="relative flex items-center justify-center w-full mt-8 border-t border-[#1B211A]/10">
-          <span className="absolute px-4 bg-[#F2E5D0] text-[#1B211A]/50 text-xs font-bold uppercase tracking-widest rounded-full">Or</span>
+      {/* =========================================
+          RIGHT SIDE: UI VISUALS (65% Width)
+          ========================================= */}
+      {/* Changed width to 60% on medium screens, 65% on large screens. */}
+      <div className="hidden md:flex md:w-[60%] lg:w-[65%] min-h-screen bg-[#F5F2EC] relative flex-col justify-between items-center z-10">
+        
+        {/* Subtle top decoration matching the main UI header */}
+        
+        <div className="w-full flex justify-end p-10 relative z-20">
+          <nav className="font-sans font-bold text-[#1B211A]/60">
+            <ul className="flex gap-10">
+              <li className="cursor-pointer hover:text-[#1B211A] transition-colors">How-to</li>
+              <li className="cursor-pointer hover:text-[#1B211A] transition-colors">About</li>
+              <li className="cursor-pointer hover:text-[#1B211A] transition-colors">Contact Us</li>
+            </ul>
+          </nav>
         </div>
 
-        {/* Google Sign-Up Button */}
-        <button 
-          onClick={handleGoogleLogin} 
-          disabled={isLoading}
-          type="button"
-          className="w-full flex items-center justify-center gap-3 px-4 py-3.5 mt-8 text-sm font-bold text-[#1B211A] bg-white/60 border border-[#628141]/20 rounded-xl hover:bg-[#EBD5AB]/40 transition shadow-sm"
-        >
-          <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" className="w-5 h-5" />
-          Sign up with Google
-        </button>
+        {/* The Arches - Positioned absolutely at the bottom of THIS specific container */}
+        <div className="absolute inset-x-0 bottom-0 h-[35vh] mx-10 lg:mx-20 bg-[#628141] rounded-t-[2rem] lg:rounded-t-4xl pointer-events-none">
+          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[85%] h-[45vh] bg-[#ebd5ab] border-x-8 border-t-8 border-black rounded-t-[2rem] lg:rounded-t-4xl shadow-xl overflow-hidden">
+            <img
+              src="/loginPageImg.png"
+              alt="cooking"
+              className="w-full h-full object-cover rounded-t-[1.5rem] lg:rounded-t-[2rem]"
+            />
+          </div>
+        </div>
 
-        <p className="mt-8 text-center text-sm font-semibold text-[#1B211A]/70">
-          Already have an account?{" "}
-          <Link to="/login" className="text-[#628141] hover:text-[#1B211A] font-bold transition">
-            Sign in here
-          </Link>
-        </p>
       </div>
     </main>
   );
